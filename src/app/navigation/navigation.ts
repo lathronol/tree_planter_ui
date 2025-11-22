@@ -1,15 +1,24 @@
 import { Component } from '@angular/core';
-import {Router} from '@angular/router';
 import {FeaturesService} from './features';
+import {MatMenu, MatMenuItem, MatMenuTrigger} from '@angular/material/menu';
+import {MatButton} from '@angular/material/button';
+import {LayersService} from './layers';
+import {AsyncPipe} from '@angular/common';
 
 @Component({
   selector: 'app-navigation',
-  imports: [],
+  imports: [
+    MatMenu,
+    MatMenuTrigger,
+    MatButton,
+    MatMenuItem,
+    AsyncPipe
+  ],
   templateUrl: './navigation.html',
   styleUrl: './navigation.css',
 })
 export class Navigation {
-  constructor(private readonly features: FeaturesService) {}
+  constructor(private readonly features: FeaturesService, public readonly layers: LayersService) {}
 
   protected restart() {
     this.features.restart();

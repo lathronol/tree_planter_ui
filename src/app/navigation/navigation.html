@@ -1,4 +1,14 @@
 <div class="heading">
   <h1>some new tree planter planer</h1>
-  <div (click)="restart()">Restart</div>
+  <div class="actions">
+    <button matButton="tonal" (click)="restart()">Restart</button>
+    <button matButton="tonal" [matMenuTriggerFor]="menu">Menu</button>
+    <mat-menu #menu="matMenu">
+      @for (layer of layers.layers$ | async; track layer.id) {
+        <button mat-menu-item (click)="layer.add$.next()">add - {{layer.id}}</button>
+        <button mat-menu-item (click)="layer.remove$.next()">remove - {{layer.id}}</button>
+      }
+    </mat-menu>
+  </div>
+
 </div>
