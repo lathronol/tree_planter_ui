@@ -2,6 +2,8 @@ import {AfterViewInit, Component, ElementRef, OnDestroy, OnInit, viewChild} from
 import { Map, MapStyle, config, data, Popup } from '@maptiler/sdk';
 
 import '@maptiler/sdk/dist/maptiler-sdk.css';
+import {FeaturesService} from '../navigation/features';
+import {Subject, takeUntil} from 'rxjs';
 @Component({
   selector: 'app-treemap',
   imports: [],
@@ -11,19 +13,30 @@ import '@maptiler/sdk/dist/maptiler-sdk.css';
 export class Treemap implements OnInit, AfterViewInit, OnDestroy {
   public map: Map | undefined;
   private mapContainer = viewChild<ElementRef>('map');
+  private initialState = { lat: 49.1426929, lng: 9.210879, zoom: 14 };
+  private destroy$: Subject<void> = new Subject<void>();
+
+  constructor(private readonly features: FeaturesService) {
+    this.features.restart$.pipe(takeUntil(this.destroy$)).subscribe(() => {
+      this.map?.easeTo({
+        center: [this.initialState.lng, this.initialState.lat],
+        zoom: this.initialState.zoom
+      });
+    })
+  }
   ngAfterViewInit(): void {
     const container = this.mapContainer();
     if (!container) {
       console.warn('map container not found');
       return
     }
-    const initialState = { lat: 49.1426929, lng: 9.210879, zoom: 14 };
+
 
     this.map = new Map({
       container: container.nativeElement,
       style: MapStyle.STREETS,
-      center: [initialState.lng, initialState.lat],
-      zoom: initialState.zoom
+      center: [this.initialState.lng, this.initialState.lat],
+      zoom: this.initialState.zoom
     });
 
       //https://api.maptiler.com/data/019aaa88-aa95-7208-9f43-68cb7e26f4f8/features.json?key=egkyk6lpKwJVdVZvUqw5
@@ -119,6 +132,50 @@ export class Treemap implements OnInit, AfterViewInit, OnDestroy {
         }
 
       });
+
+
+      // click information on each point
+      const layerName = 'unclustered-point' // Replace with the name of the layer containing your landmarks.
+
+      // When a click event occurs on a feature in the places layer, open a popup at the
+      // location of the feature, with description HTML from its properties.
+      selfMap.on('click', layerName, function (e) {
+        if (!e.features) {
+          return;
+        }
+        const coordinates = e.features[0].geometry['coordinates'].slice();
+        const description = e.features[0].properties['description'];
+
+          // Ensure that if the map is zoomed out such that multiple
+          // copies of the feature are visible, the popup appears
+          // over the copy being pointed to.
+          while (Math.abs(e.lngLat.lng - coordinates[0]) > 180) {
+            coordinates[0] += e.lngLat.lng > coordinates[0] ? 360 : -360;
+          }
+
+          // Update the popup content to display properties of the feature created in step 1.
+          const content = `
+      <h3>${e.features[0].properties['title']}</h3>
+      <p>${description.slice(0, 300)}...</p>
+      <a href="${e.features[0].properties['link']}" target="_blank">More info</a>
+    `;
+
+          // Adjust the offset as needed based on the styling of the landmark layer.
+          new Popup({ offset: 40 })
+            .setLngLat(coordinates)
+            .setHTML(content)
+            .addTo(selfMap);
+        });
+
+        // Change the cursor to a pointer when the mouse is over the places layer.
+        selfMap.on('mouseenter', layerName, function () {
+          selfMap.getCanvas().style.cursor = 'pointer';
+        });
+
+        // Change it back to a pointer when it leaves.
+        selfMap.on('mouseleave', layerName, function () {
+          selfMap.getCanvas().style.cursor = '';
+        });
 
     });
   }
