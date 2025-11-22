@@ -1,0 +1,134 @@
+import {AfterViewInit, Component, ElementRef, OnDestroy, OnInit, viewChild} from '@angular/core';
+import { Map, MapStyle, config, data, Popup } from '@maptiler/sdk';
+
+import '@maptiler/sdk/dist/maptiler-sdk.css';
+@Component({
+  selector: 'app-treemap',
+  imports: [],
+  templateUrl: './treemap.html',
+  styleUrl: './treemap.css',
+})
+export class Treemap implements OnInit, AfterViewInit, OnDestroy {
+  public map: Map | undefined;
+  private mapContainer = viewChild<ElementRef>('map');
+  ngAfterViewInit(): void {
+    const container = this.mapContainer();
+    if (!container) {
+      console.warn('map container not found');
+      return
+    }
+    const initialState = { lat: 49.1426929, lng: 9.210879, zoom: 14 };
+
+    this.map = new Map({
+      container: container.nativeElement,
+      style: MapStyle.STREETS,
+      center: [initialState.lng, initialState.lat],
+      zoom: initialState.zoom
+    });
+
+      //https://api.maptiler.com/data/019aaa88-aa95-7208-9f43-68cb7e26f4f8/features.json?key=egkyk6lpKwJVdVZvUqw5
+
+
+    const selfMap = this.map;
+    this.map.on('load', async function() {
+      const geojson = await data.get('019aaa88-aa95-7208-9f43-68cb7e26f4f8');
+      selfMap.addSource('gps_tracks', {
+        type: 'geojson',
+        data: geojson,
+        cluster: true,
+        clusterMaxZoom: 14,
+        clusterRadius: 50
+      });
+
+      selfMap.addLayer({
+        id: 'clusters',
+        type: 'circle',
+        source: 'gps_tracks',
+        layout: {},
+        filter: ['has', 'point_count'],
+        paint: {
+          // Use step expressions (https://docs.maptiler.com/gl-style-specification/expressions/#step)
+          // with three steps to implement three types of circles:
+          //   * Blue, 20px circles when point count is less than 100
+          //   * Yellow, 30px circles when point count is between 100 and 750
+          //   * Pink, 40px circles when point count is greater than or equal to 750
+          'circle-color': [
+            'step',
+            ['get', 'point_count'],
+            '#51bbd6',
+            100,
+            '#f1f075',
+            750,
+            '#f28cb1'
+          ],
+          'circle-radius': [
+            'step',
+            ['get', 'point_count'],
+            20,
+            100,
+            30,
+            750,
+            40
+          ]
+        },
+      });
+
+      selfMap.addLayer({
+        id: 'cluster-count',
+        type: 'symbol',
+        source: 'gps_tracks',
+        filter: ['has', 'point_count'],
+        layout: {
+          'text-field': '{point_count_abbreviated}',
+          'text-font': ['DIN Offc Pro Medium', 'Arial Unicode MS Bold'],
+          'text-size': 12
+        }
+      });
+
+      selfMap.addLayer({
+        id: 'unclustered-point',
+        type: 'circle',
+        source: 'gps_tracks',
+        filter: ['!', ['has', 'point_count']],
+        paint: {
+          'circle-color': '#11b4da',
+          'circle-radius': 4,
+          'circle-stroke-width': 1,
+          'circle-stroke-color': '#fff'
+        }
+      });
+
+
+      // inspect a cluster on click
+      selfMap.on('click', 'clusters', async function (e) {
+        const features = selfMap.queryRenderedFeatures(e.point, {
+          layers: ['clusters']
+        });
+        // console.log(features);
+        const clusterId = features[0].id;
+        const source = await selfMap.getSource('gps_tracks');
+        if (source && 'getClusterExpansionZoom' in source && typeof source.getClusterExpansionZoom === 'function') {
+          const zoom = await source.getClusterExpansionZoom(clusterId);
+          // console.log('zoom', zoom);
+          selfMap.easeTo({
+            center: features[0].geometry['coordinates'],
+            zoom
+          });
+        } else {
+          console.warn('missing function getClusterExpansionZoom')
+        }
+
+      });
+
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.map?.remove();
+  }
+
+  ngOnInit(): void {
+    config.apiKey = 'egkyk6lpKwJVdVZvUqw5';
+  }
+
+}
