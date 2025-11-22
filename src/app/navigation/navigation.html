@@ -5,8 +5,7 @@
     <button matButton="tonal" [matMenuTriggerFor]="menu">Menu</button>
     <mat-menu #menu="matMenu">
       @for (layer of layers.layers$ | async; track layer.id) {
-        <button mat-menu-item (click)="layer.add$.next()">add - {{layer.id}}</button>
-        <button mat-menu-item (click)="layer.remove$.next()">remove - {{layer.id}}</button>
+        <app-checkbox [item]="layer"></app-checkbox>
       }
     </mat-menu>
   </div>

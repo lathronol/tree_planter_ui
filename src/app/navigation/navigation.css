@@ -4,6 +4,7 @@
     padding: 0;
     background-color: darkblue;
     color: white;
+    text-align: center;
   }
 
   .heading > h1 {
@@ -13,5 +14,9 @@
 
   .actions {
     display: flex;
+
+    button {
+      margin: 8px;
+    }
   }
 }

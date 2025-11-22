@@ -4,6 +4,8 @@ import {MatMenu, MatMenuItem, MatMenuTrigger} from '@angular/material/menu';
 import {MatButton} from '@angular/material/button';
 import {LayersService} from './layers';
 import {AsyncPipe} from '@angular/common';
+import {MatCheckbox} from '@angular/material/checkbox';
+import {Checkbox} from './checkbox/checkbox';
 
 @Component({
   selector: 'app-navigation',
@@ -12,7 +14,9 @@ import {AsyncPipe} from '@angular/common';
     MatMenuTrigger,
     MatButton,
     MatMenuItem,
-    AsyncPipe
+    AsyncPipe,
+    MatCheckbox,
+    Checkbox
   ],
   templateUrl: './navigation.html',
   styleUrl: './navigation.css',
